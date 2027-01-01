@@ -434,13 +434,11 @@ function Player({
       <section className="screen cover tv-style-hero" style={{ backgroundImage: 'url(' + heroBg + ')' }}>
         <div className="copy">
           <div className="film-label">
-            {hero ? hero.source : '国内热播'}
-            <span />
             {trending.snapshot ? '内置片单' : '实时热播'}
           </div>
           <h1>{hero ? hero.title : '发现精彩'}</h1>
           <div className="meta">
-            {hero?.subtitle || trending.sources.join(' · ')}
+            {hero?.subtitle || '点击搜索播放'}
           </div>
           <div className="row">
             <button
@@ -503,16 +501,13 @@ function Episodes({
   if (!entry) {
     const items: TrendingItem[] = trending.items?.length
       ? trending.items
-      : trending.titles.map((title) => ({ title, source: '国内热播' }))
+      : trending.titles.map((title) => ({ title, source: '' }))
     return (
       <>
         <div className="row strip">
           <ListVideo className="accent" />
-          <h2 className="truncate">国内视频网站最近热播</h2>
-          <span className="hint grow">
-            {trending.sources.join(' · ')}
-            {trending.snapshot ? ' · 内置快照' : ''}
-          </span>
+          <h2 className="truncate">最近热播</h2>
+          {trending.snapshot && <span className="hint grow">内置快照</span>}
         </div>
         <div className="hot-grid">
           {items.map((item) => (
@@ -527,7 +522,6 @@ function Episodes({
                 ) : (
                   <div className="hot-poster-empty">{item.title.slice(0, 2)}</div>
                 )}
-                <span className="hot-source">{item.source}</span>
               </div>
               <b className="truncate block">{item.title}</b>
               <small className="truncate block">{item.subtitle || '点击搜索播放'}</small>
@@ -710,8 +704,8 @@ function App() {
             onClick={() => setSuggest(true)}
             value={query}
             onChange={(e) => input(e.target.value)}
-            placeholder="搜索国内视频站片名或粘贴视频链接"
-            aria-label="搜索国内视频站片名或粘贴视频链接"
+            placeholder="搜索片名或粘贴视频链接"
+            aria-label="搜索片名或粘贴视频链接"
           />
           {query && (
             <button type="button" title="清空" onClick={() => input('')}>
@@ -724,8 +718,8 @@ function App() {
           {suggest && !query.trim() && !panel && (
             <div className="trending-pop">
               <div className="row">
-                <strong>国内视频网站最近热播</strong>
-                <small>{trending.sources.join(' · ')}{trending.snapshot ? ' · 内置快照' : ''}</small>
+                <strong>最近热播</strong>
+                {trending.snapshot && <small>内置快照</small>}
               </div>
               <div className="trending-words">
                 {trending.titles.map((word) => (

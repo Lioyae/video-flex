@@ -63,9 +63,7 @@ function TrendingShows({ data }: { data: Trending }) {
   const query = useTv(s => s.query)
   return (
     <section className="tv-section">
-      <h2>国内视频网站最近热播<small className="tv-trending-source">
-        {data.sources.join(' · ')}{data.snapshot ? ' · 内置快照' : ''}
-      </small></h2>
+      <h2>最近热播{data.snapshot && <small className="tv-trending-source">内置快照</small>}</h2>
       <div className="tv-chip-row">
         {data.titles.map((word, i) => (
           <button
@@ -98,7 +96,6 @@ function TrendingCard({ item }: { item: TrendingItem }) {
         ) : (
           <div className="tv-hot-empty">{item.title.slice(0, 2)}</div>
         )}
-        <span className="tv-hot-badge">{item.source}</span>
       </div>
       <b className="truncate">{item.title}</b>
       <small className="truncate">{item.subtitle || '点击搜索播放'}</small>
@@ -242,16 +239,16 @@ function HomeView({ trending }: { trending: Trending }) {
   const { config } = useTv()
   const items: TrendingItem[] = trending.items?.length
     ? trending.items
-    : trending.titles.map((title) => ({ title, source: '国内热播' }))
+    : trending.titles.map((title) => ({ title, source: '' }))
   const hero = items.find((item) => item.banner) ?? items.find((item) => item.cover) ?? items[0]
   return (
     <>
       <section className="tv-hero">
         <div className="tv-kicker">
-          {hero ? hero.source : '国内热播'} · {trending.snapshot ? '内置片单' : '实时热播'}
+          {trending.snapshot ? '内置片单' : '实时热播'}
         </div>
         <h1>{hero ? hero.title : '发现精彩'}</h1>
-        <p>{hero?.subtitle || `支持直接搜索 ${trending.sources.join('、')} 正片资源。`}</p>
+        <p>{hero?.subtitle || '点击搜索播放，或在搜索页查找视频。'}</p>
         <div className="tv-actions">
           <button
             type="button"
@@ -290,11 +287,8 @@ function HomeView({ trending }: { trending: Trending }) {
 
       <section className="tv-section">
         <h2>
-          国内视频网站最近热播
-          <small className="tv-trending-source">
-            {trending.sources.join(' · ')}
-            {trending.snapshot ? ' · 内置快照' : ''}
-          </small>
+          最近热播
+          {trending.snapshot && <small className="tv-trending-source">内置快照</small>}
         </h2>
         <div className="tv-hot-grid">
           {items.map((item) => (
@@ -346,7 +340,7 @@ function SearchView({ trending }: { trending: Trending }) {
       {searching && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 18, color: 'rgba(255,255,255,0.75)' }}>
           <LoaderCircle className="animate-spin" color="var(--accent)" />
-          正在搜索国内视频网站（爱奇艺、芒果TV、哔哩哔哩、央视网）…
+          正在搜索视频…
         </div>
       )}
 
@@ -425,7 +419,7 @@ function SearchView({ trending }: { trending: Trending }) {
 
           {found.errors.length > 0 && (
             <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)' }}>
-              {found.errors.join(' · ')}
+              部分来源搜索失败或超时
             </div>
           )}
         </>

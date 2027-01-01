@@ -20,7 +20,7 @@ export function SearchModal({ query, found, onPlay }: SearchModalProps) {
     return (
       <div className="search-loading">
         <LoaderCircle className="animate-spin accent" />
-        <span>正在搜索国内视频网站（爱奇艺、芒果TV、哔哩哔哩、央视网）…</span>
+        <span>正在搜索视频…</span>
       </div>
     )
   }
@@ -116,11 +116,7 @@ export function SearchModal({ query, found, onPlay }: SearchModalProps) {
       )}
       {found.errors.length > 0 && (
         <div className="search-errors">
-          {found.errors.map((err) => (
-            <p className="hint" key={err}>
-              {err}
-            </p>
-          ))}
+          <p className="hint">部分来源搜索失败或超时</p>
         </div>
       )}
     </>
