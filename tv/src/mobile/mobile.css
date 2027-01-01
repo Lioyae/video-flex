@@ -652,6 +652,12 @@ html[data-device='phone'].native-playing #root {
   gap: 16px;
 }
 
+.m-player-body .m-ep-grid {
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
 .m-route-card {
   padding: 10px 12px;
   border-radius: 10px;

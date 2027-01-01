@@ -520,7 +520,7 @@ export async function playEntry(
     lastSubLineId: preferredSubId,
     lastSubLineName: preferredSubName
   }
-  const shouldFetchEpisodes = !entry.url.startsWith('sample:') && list.length <= 1
+  const shouldFetchEpisodes = !entry.url.startsWith('sample:') && (list.length <= 1 || !sameShow)
   set({
     run,
     entry: enrichedEntry,
@@ -554,7 +554,7 @@ export async function playEntry(
     void fetchTvEpisodes(entry.url)
       .then((fetched) => {
         if (get().run !== run) return
-        if (fetched.length > 1) {
+        if ((list.length <= 1 && fetched.length > 1) || fetched.length > list.length) {
           const curKey = canonicalProgressKey(entry.url)
           const isShowOnly = curKey.startsWith('youku-show:') || curKey.startsWith('qq-cover:')
           const withCover = fetched.map((ep) => {

@@ -3,9 +3,32 @@ import type { Entry } from './api'
 const EXTRA_EP_RE =
   /(?:花絮|预告|彩蛋|专访|采访|片花|特辑|幕后|先导|概念片|看点|抢先看|加更版?|陪看|纯享|精剪|(?<![A-Za-z])(?:cut|MV|PV)(?![A-Za-z])|特报|访谈|解读|解说|番外花絮|围炉|拜年)/i
 
+const MAX_EPISODES = 2000
+const MAX_TENCENT_TABS = 40
+const MAX_MGTV_PAGES = 20
+const FETCH_CONCURRENCY = 4
+
 export interface EpisodeHttpClient {
   getText(url: string): Promise<string>
   postJson(url: string, body: string, headers: Record<string, string>): Promise<string>
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length)
+  let next = 0
+  async function run() {
+    while (next < items.length) {
+      const idx = next++
+      results[idx] = await worker(items[idx], idx)
+    }
+  }
+  const count = Math.min(limit, items.length)
+  await Promise.all(Array.from({ length: count }, () => run()))
+  return results
 }
 
 function cleanEpTitle(showTitle: string | undefined, epLabel: string, extra?: string) {
@@ -25,7 +48,7 @@ function dedupe(entries: Entry[]): Entry[] {
     seen.add(e.url)
     out.push(e)
   }
-  return out.slice(0, 120)
+  return out.slice(0, MAX_EPISODES)
 }
 
 async function fetchBili(url: URL, http: EpisodeHttpClient): Promise<Entry[]> {
@@ -55,85 +78,176 @@ async function fetchBili(url: URL, http: EpisodeHttpClient): Promise<Entry[]> {
   )
 }
 
+interface MgtvEpisodeItem {
+  t1?: string
+  t2?: string
+  isIntact?: string
+  url?: string
+}
+
+interface MgtvResponse {
+  code?: number
+  data?: {
+    total_page?: number
+    info?: { title?: string }
+    list?: MgtvEpisodeItem[]
+  }
+}
+
+function parseMgtvList(showTitle: string | undefined, list: MgtvEpisodeItem[] | undefined): Entry[] {
+  return (list ?? [])
+    .filter((ep) => ep.url && ep.isIntact === '1' && !EXTRA_EP_RE.test(ep.t1 ?? ''))
+    .map((ep) => ({
+      url: ep.url!.startsWith('http') ? ep.url! : `https://www.mgtv.com${ep.url}`,
+      title: cleanEpTitle(showTitle, String(ep.t1 ?? ''), ep.t2),
+      episodeTitle: /^\d+$/.test(String(ep.t1 ?? ''))
+        ? `第 ${ep.t1} 集`
+        : String(ep.t1 ?? '').trim()
+    }))
+}
+
 async function fetchMgtv(url: URL, http: EpisodeHttpClient): Promise<Entry[]> {
   const cid = url.pathname.match(/\/b\/(\d+)\/\d+\.html/)?.[1]
   if (!cid) return []
-  const raw = await http.getText(
-    `https://pcweb.api.mgtv.com/episode/list?collection_id=${cid}&page=1&size=100&_support=10000000`
-  )
+  const pageUrl = (page: number) =>
+    `https://pcweb.api.mgtv.com/episode/list?collection_id=${cid}&page=${page}&size=100&_support=10000000`
+  const raw = await http.getText(pageUrl(1))
   if (!raw) return []
-  const json = JSON.parse(raw) as {
-    code?: number
-    data?: {
-      info?: { title?: string }
-      list?: Array<{ t1?: string; t2?: string; isIntact?: string; url?: string }>
-    }
-  }
+  const json = JSON.parse(raw) as MgtvResponse
   if (json.code !== 200 || !json.data?.list?.length) return []
   const showTitle = json.data.info?.title
-  return dedupe(
-    json.data.list
-      .filter((ep) => ep.url && ep.isIntact === '1' && !EXTRA_EP_RE.test(ep.t1 ?? ''))
-      .map((ep) => ({
-        url: ep.url!.startsWith('http') ? ep.url! : `https://www.mgtv.com${ep.url}`,
-        title: cleanEpTitle(showTitle, String(ep.t1 ?? ''), ep.t2),
-        episodeTitle: /^\d+$/.test(String(ep.t1 ?? ''))
-          ? `第 ${ep.t1} 集`
-          : String(ep.t1 ?? '').trim()
-      }))
+  const first = parseMgtvList(showTitle, json.data.list)
+  const totalPages = Math.min(MAX_MGTV_PAGES, Math.max(1, Number(json.data.total_page ?? 1) || 1))
+  if (totalPages <= 1) return dedupe(first)
+  const extraPageNums = Array.from({ length: totalPages - 1 }, (_, i) => i + 2)
+  const rest = await mapWithConcurrency(extraPageNums, FETCH_CONCURRENCY, async (page) => {
+    try {
+      const text = await http.getText(pageUrl(page))
+      if (!text) return []
+      const parsed = JSON.parse(text) as MgtvResponse
+      return parsed.code === 200 ? parseMgtvList(showTitle, parsed.data?.list) : []
+    } catch {
+      return []
+    }
+  })
+  return dedupe([...first, ...rest.flat()])
+}
+
+const TENCENT_ENDPOINT =
+  'https://pbaccess.video.qq.com/trpc.universal_backend_service.page_server_rpc.PageServer/GetPageData?video_appid=3000010&vplatform=2&vversion_name=8.2.96'
+const TENCENT_HEADERS = { 'Content-Type': 'application/json', Referer: 'https://v.qq.com/' }
+
+interface TencentModuleData {
+  module_params?: {
+    tabs?: string
+  }
+  item_data_lists?: {
+    item_datas?: Array<{
+      item_params?: { title?: string; vid?: string; is_trailer?: string; union_title?: string }
+    }>
+  }
+}
+
+interface TencentResponse {
+  data?: {
+    module_list_datas?: Array<{
+      module_datas?: TencentModuleData[]
+    }>
+  }
+}
+
+interface TencentTab {
+  selected?: boolean
+  page_context?: string
+}
+
+function parseTencentModule(cid: string, mod: TencentModuleData | undefined): Entry[] {
+  const items = mod?.item_data_lists?.item_datas ?? []
+  return items
+    .map((item) => item.item_params)
+    .filter((p): p is NonNullable<typeof p> => !!p?.vid && p.is_trailer !== '1')
+    .filter((p) => !EXTRA_EP_RE.test(p.title ?? ''))
+    .map((p) => {
+      const label = p.title || p.union_title || p.vid!
+      return {
+        url: `https://v.qq.com/x/cover/${cid}/${p.vid}.html`,
+        title: cleanEpTitle(undefined, label),
+        episodeTitle: /^\d+$/.test(label) ? `第 ${label} 集` : label
+      }
+    })
+}
+
+async function fetchTencentPage(
+  pageParams: Record<string, string>,
+  http: EpisodeHttpClient
+): Promise<TencentModuleData | undefined> {
+  const raw = await http.postJson(
+    TENCENT_ENDPOINT,
+    JSON.stringify({ page_params: pageParams, has_cache: 1 }),
+    TENCENT_HEADERS
   )
+  if (!raw) return undefined
+  const json = JSON.parse(raw) as TencentResponse
+  return json.data?.module_list_datas?.[0]?.module_datas?.[0]
 }
 
 async function fetchTencent(url: URL, http: EpisodeHttpClient): Promise<Entry[]> {
   const cid = url.pathname.match(/\/x\/cover\/([a-z0-9]+)(?:\/|\.)/i)?.[1]
   if (!cid) return []
-  const raw = await http.postJson(
-    'https://pbaccess.video.qq.com/trpc.universal_backend_service.page_server_rpc.PageServer/GetPageData?video_appid=3000010&vplatform=2&vversion_name=8.2.96',
-    JSON.stringify({
-      page_params: {
-        req_from: 'web_vsite',
-        page_id: 'vsite_episode_list',
-        page_type: 'detail_operation',
-        id_type: '1',
-        cid,
-        page_num: '',
-        page_size: '100',
-        detail_page_type: '1'
-      },
-      has_cache: 1
-    }),
-    { 'Content-Type': 'application/json', Referer: 'https://v.qq.com/' }
+  const firstMod = await fetchTencentPage(
+    {
+      req_from: 'web_vsite',
+      page_id: 'vsite_episode_list',
+      page_type: 'detail_operation',
+      id_type: '1',
+      cid,
+      page_num: '',
+      page_size: '100',
+      detail_page_type: '1'
+    },
+    http
   )
-  if (!raw) return []
-  const json = JSON.parse(raw) as {
-    data?: {
-      module_list_datas?: Array<{
-        module_datas?: Array<{
-          item_data_lists?: {
-            item_datas?: Array<{
-              item_params?: { title?: string; vid?: string; is_trailer?: string; union_title?: string }
-            }>
-          }
-        }>
-      }>
+  if (!firstMod) return []
+  const firstEntries = parseTencentModule(cid, firstMod)
+  let tabs: TencentTab[] = []
+  if (typeof firstMod.module_params?.tabs === 'string' && firstMod.module_params.tabs.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(firstMod.module_params.tabs)
+      if (Array.isArray(parsed)) tabs = parsed.slice(0, MAX_TENCENT_TABS)
+    } catch {
+      tabs = []
     }
   }
-  const items =
-    json.data?.module_list_datas?.[0]?.module_datas?.[0]?.item_data_lists?.item_datas ?? []
-  return dedupe(
-    items
-      .map((item) => item.item_params)
-      .filter((p): p is NonNullable<typeof p> => !!p?.vid && p.is_trailer !== '1')
-      .filter((p) => !EXTRA_EP_RE.test(p.title ?? ''))
-      .map((p) => {
-        const label = p.title || p.union_title || p.vid!
-        return {
-          url: `https://v.qq.com/x/cover/${cid}/${p.vid}.html`,
-          title: cleanEpTitle(undefined, label),
-          episodeTitle: /^\d+$/.test(label) ? `第 ${label} 集` : label
-        }
-      })
+  if (tabs.length <= 1) return dedupe(firstEntries)
+
+  const selectedIndex = Math.max(
+    0,
+    tabs.findIndex((t) => t.selected)
   )
+  const slots: Entry[][] = Array.from({ length: tabs.length }, () => [])
+  slots[selectedIndex] = firstEntries
+
+  const pending = tabs
+    .map((tab, index) => ({ tab, index }))
+    .filter(({ tab, index }) => index !== selectedIndex && typeof tab.page_context === 'string' && tab.page_context.length > 0)
+
+  await mapWithConcurrency(pending, FETCH_CONCURRENCY, async ({ tab, index }) => {
+    try {
+      const params = Object.fromEntries(new URLSearchParams(tab.page_context))
+      params.page_id = 'vsite_episode_list'
+      params.page_type = 'detail_operation'
+      params.req_from = params.req_from || 'web_vsite'
+      params.id_type = params.id_type || '1'
+      params.cid = params.cid || cid
+      params.detail_page_type = params.detail_page_type || '1'
+      const mod = await fetchTencentPage(params, http)
+      slots[index] = parseTencentModule(cid, mod)
+    } catch {
+      slots[index] = []
+    }
+  })
+
+  return dedupe(slots.flat())
 }
 
 async function fetchYouku(url: URL, http: EpisodeHttpClient): Promise<Entry[]> {

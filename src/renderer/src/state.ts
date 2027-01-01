@@ -297,7 +297,7 @@ export async function play(
     lastSubLineId: preferredSubId,
     lastSubLineName: preferredSubName
   }
-  const shouldFetchEpisodes = !entry.url.startsWith('sample:') && list.length <= 1
+  const shouldFetchEpisodes = !entry.url.startsWith('sample:') && (list.length <= 1 || !sameShow)
   set({
     run,
     entry: enrichedEntry,
@@ -321,7 +321,7 @@ export async function play(
       .episodes(entry.url)
       .then((fetched) => {
         if (get().run !== run) return
-        if (fetched.length > 1) {
+        if ((list.length <= 1 && fetched.length > 1) || fetched.length > list.length) {
           const baseShowTitle = enrichedEntry.title.split('·')[0].trim()
           const normalized = fetched.map((ep) => {
             const epLabel = ep.episodeTitle || ep.title
