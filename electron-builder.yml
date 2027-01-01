@@ -1,0 +1,25 @@
+appId: com.videoflex.community.desktop
+productName: VideoFlex Community
+directories:
+  output: release
+electronDist: node_modules/electron/dist
+asar: true
+files:
+  - out/**/*
+  - build/icon.png
+  - resources/*.mp4
+  - package.json
+win:
+  icon: build/icon.png
+  target:
+    - nsis
+    - zip
+  artifactName: VideoFlex-${version}-Windows-${arch}.${ext}
+nsis:
+  artifactName: VideoFlex-${version}-Windows-${arch}-Setup.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  runAfterFinish: false
+  createDesktopShortcut: true

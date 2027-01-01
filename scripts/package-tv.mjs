@@ -1,0 +1,19 @@
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const win = process.platform === 'win32'
+const gradle = win ? 'gradlew.bat' : './gradlew'
+execFileSync(gradle, [':app:assembleRelease'], {
+  cwd: resolve('tv/android'), shell: win, stdio: 'inherit'
+})
+const apkDir = resolve('tv/android/app/build/outputs/apk/release')
+const info = JSON.parse(readFileSync(resolve(apkDir, 'output-metadata.json'), 'utf8'))
+const [apk] = info.elements
+if (info.variantName !== 'release' || !apk || apk.outputFile.includes('unsigned')) {
+  throw new Error('缺少已签名的 Android TV Release APK')
+}
+mkdirSync('release', {recursive:true})
+const output = resolve('release', 'VideoFlex-' + apk.versionName + '-Android-TV.apk')
+copyFileSync(resolve(apkDir, apk.outputFile), output)
+console.log(output)

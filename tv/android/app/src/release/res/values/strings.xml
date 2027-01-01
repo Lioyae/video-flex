@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VideoFlex TV 公开版</string>
+    <string name="package_name">com.videoflex.community.androidtv</string>
+    <string name="custom_url_scheme">com.videoflex.community.androidtv</string>
+</resources>

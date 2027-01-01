@@ -1,0 +1,46 @@
+{
+  "name": "video-flex",
+  "productName": "VideoFlex Community",
+  "description": "VideoFlex 聚合视频播放器",
+  "author": "VideoFlex",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && electron-vite build",
+    "start": "electron-vite preview",
+    "test": "tsx --test tests/*.test.ts",
+    "smoke": "npm run build && node tests/smoke.mjs && node --import tsx --test tests/mgtv.mjs && node tests/rescue.mjs",
+    "predev": "node -e \"require('electron')\"",
+    "release:win": "npm run predev && npm run build && electron-builder --win --x64 --publish never",
+    "release:tv": "npm --prefix tv run cap:sync && node scripts/package-tv.mjs",
+    "release": "npm test && npm run release:win && npm run release:tv"
+  },
+  "dependencies": {
+    "electron-store": "^12.0.0",
+    "lucide-react": "^1.98.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.18",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}

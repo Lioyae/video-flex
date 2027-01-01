@@ -1,0 +1,15 @@
+node_modules/
+out/
+dist/
+/release/
+.audit/
+*.log
+.env*
+.DS_Store
+*.tsbuildinfo
+*.p12
+*.jks
+*.keystore
+keystore.properties
+/视频解析地址汇总.txt
+/src/shared/github-lines.json
