@@ -3,7 +3,7 @@
   "productName": "VideoFlex Community",
   "description": "VideoFlex 聚合视频播放器",
   "author": "VideoFlex",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "type": "module",
   "main": "out/main/index.js",

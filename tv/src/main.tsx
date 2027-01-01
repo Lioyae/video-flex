@@ -377,11 +377,23 @@ function SearchView({ trending }: { trending: Trending }) {
                 const list = playbackList(show)
                 const first = list[0]
                 if (!first) return null
+                const cover =
+                  show.cover ||
+                  (show.source === '本地样片'
+                    ? posters[0]
+                    : resolveHistoryCover({ title: show.title, url: first.url }, trending))
                 return (
                   <div key={show.source + '\0' + first.url} className="tv-show-card">
+                    <div className="tv-show-cover">
+                      {cover ? (
+                        <img src={cover} alt={show.title} loading="lazy" referrerPolicy="no-referrer" />
+                      ) : (
+                        <span className="tv-show-cover-empty">{show.title.slice(0, 2)}</span>
+                      )}
+                      <span className="tv-tag">{show.source}</span>
+                    </div>
                     <div className="tv-show-head">
                       <b title={show.title}>{show.title}</b>
-                      <span className="tv-tag">{show.source}</span>
                     </div>
                     {show.episodes.length === 1 ? (
                       <button

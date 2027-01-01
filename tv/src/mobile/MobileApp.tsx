@@ -279,40 +279,86 @@ function MobileSearch({ trending }: { trending: Trending }) {
           {visible.length === 0 ? (
             <p className="m-muted">未找到与“{query}”相关的视频，可换个片名或直接粘贴视频链接。</p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="m-search-grid">
               {visible.map((show) => {
                 const list = playbackList(show)
                 const first = list[0]
                 if (!first) return null
-                return (
-                  <div key={show.source + '\0' + first.url} className="m-show-card">
-                    <div className="m-show-head">
-                      <b className="truncate">{show.title}</b>
-                      <span className="m-tag">{show.source}</span>
-                    </div>
-                    {show.episodes.length === 1 ? (
+                const cover =
+                  show.cover ||
+                  (show.source === '本地样片'
+                    ? posters[0]
+                    : resolveHistoryCover({ title: show.title, url: first.url }, trending))
+                if (show.episodes.length === 1) {
+                  return (
+                    <div key={show.source + '\0' + first.url} className="m-show-card">
                       <button
                         type="button"
-                        className="m-btn-primary"
+                        className="m-show-single-btn"
                         onClick={() => void playEntry(first, list)}
                       >
-                        <Play size={14} fill="currentColor" />
-                        播放
+                        <div className="m-show-cover">
+                          {cover ? (
+                            <img src={cover} alt={show.title} loading="lazy" referrerPolicy="no-referrer" />
+                          ) : (
+                            <span className="m-poster-empty">{show.title.slice(0, 2)}</span>
+                          )}
+                          <span className="m-show-cover-badge">{show.source}</span>
+                        </div>
+                        <div className="m-show-single-body">
+                          <span className="m-show-title-2">{show.title}</span>
+                          <span className="m-btn-primary" style={{ padding: '6px 10px', fontSize: 12 }}>
+                            <Play size={12} fill="currentColor" />
+                            播放
+                          </span>
+                        </div>
                       </button>
-                    ) : (
-                      <div className="m-ep-grid">
-                        {show.episodes.map((ep, idx) => (
-                          <button
-                            key={ep.url}
-                            type="button"
-                            className="m-ep-btn"
-                            onClick={() => void playEntry(list[idx], list)}
-                          >
-                            {ep.title}
-                          </button>
-                        ))}
+                    </div>
+                  )
+                }
+                return (
+                  <div key={show.source + '\0' + first.url} className="m-show-card wide">
+                    <div className="m-show-wide-top">
+                      <div className="m-show-wide-thumb">
+                        {cover ? (
+                          <img src={cover} alt={show.title} loading="lazy" referrerPolicy="no-referrer" />
+                        ) : (
+                          <span className="m-poster-empty" style={{ fontSize: 16 }}>
+                            {show.title.slice(0, 2)}
+                          </span>
+                        )}
                       </div>
-                    )}
+                      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <div className="m-show-head">
+                          <b className="truncate">{show.title}</b>
+                          <span className="m-tag">{show.source}</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                          <span className="m-muted">可选 {list.length} 集</span>
+                          <button
+                            type="button"
+                            className="m-btn-primary"
+                            style={{ padding: '6px 12px', fontSize: 12 }}
+                            onClick={() => void playEntry(first, list)}
+                          >
+                            <Play size={12} fill="currentColor" />
+                            播放
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="m-ep-grid">
+                      {show.episodes.map((ep, idx) => (
+                        <button
+                          key={ep.url}
+                          type="button"
+                          className="m-ep-btn"
+                          onClick={() => void playEntry(list[idx], list)}
+                        >
+                          {ep.title}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )
               })}

@@ -170,7 +170,16 @@ export const siteSpecs: readonly SiteSpec[] = [
         const cards = []
         for (const a of Array.from(document.querySelectorAll('a[href*="link_p.php"]'))) {
           const title = (a.innerText || a.getAttribute('title') || '').trim()
-          if (title.length > 2) cards.push({ title, href: a.href || '' })
+          const box = a.closest('li, .outer, .tuwenjg, .tright, div')
+          const imgEl = box?.querySelector('img')
+          const cover =
+            imgEl?.getAttribute('data-src') ||
+            imgEl?.getAttribute('data-echo') ||
+            imgEl?.getAttribute('data-original') ||
+            imgEl?.getAttribute('src') ||
+            imgEl?.currentSrc ||
+            ''
+          if (title.length > 2) cards.push({ title, href: a.href || '', cover })
         }
         const text = document.body?.innerText || ''
         const empty = document.readyState === 'complete' && /没有找到|抱歉/.test(text)

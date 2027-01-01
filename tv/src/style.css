@@ -452,10 +452,42 @@ body.native-playing #root {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 18px;
+  padding: 16px;
   border-radius: 18px;
   background: rgba(24, 26, 34, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tv-show-cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), var(--night));
+  display: grid;
+  place-items: center;
+}
+
+.tv-show-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tv-show-cover-empty {
+  font-size: 26px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.tv-show-cover .tv-tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(8, 10, 16, 0.76);
+  backdrop-filter: blur(8px);
+  color: #fff;
 }
 
 .tv-show-head {
