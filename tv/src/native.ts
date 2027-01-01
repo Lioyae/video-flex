@@ -18,6 +18,8 @@ interface VideoFlexNativePlugin {
   cancelSearch(): Promise<void>
   openPlayer(options: { url: string; blocked: string[]; noReferer: boolean; allowedSubHosts: string[] }): Promise<void>
   closePlayer(): Promise<void>
+  setPlayerBounds(options: { fullscreen: boolean; top?: number; height?: number }): Promise<void>
+  setFullscreen(options: { fullscreen: boolean }): Promise<void>
   evalPlayer(options: { script: string }): Promise<{ value: string }>
   probeLines(options: {
     run: string
@@ -98,6 +100,18 @@ export async function openNativePlayer(url: string, policy: Policy) {
 
 export async function closeNativePlayer() {
   if (isNativeTv) await Native.closePlayer().catch(() => {})
+}
+
+export async function setNativePlayerBounds(options: {
+  fullscreen: boolean
+  top?: number
+  height?: number
+}) {
+  if (isNativeTv) await Native.setPlayerBounds(options).catch(() => {})
+}
+
+export async function setNativeFullscreen(fullscreen: boolean) {
+  if (isNativeTv) await Native.setFullscreen({ fullscreen }).catch(() => {})
 }
 
 export async function evalNativePlayer<T = unknown>(script: string): Promise<T | null> {

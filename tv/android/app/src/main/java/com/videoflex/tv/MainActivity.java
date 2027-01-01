@@ -1,5 +1,6 @@
 package com.videoflex.tv;
 
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -11,6 +12,8 @@ import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private boolean phoneFullscreen = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(VideoFlexNativePlugin.class);
@@ -19,13 +22,37 @@ public class MainActivity extends BridgeActivity {
         WebView webView = getBridge().getWebView();
         webView.setBackgroundColor(Color.TRANSPARENT);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
-        enterImmersive();
+        String ua = webView.getSettings().getUserAgentString();
+        webView.getSettings().setUserAgentString(
+            (ua == null ? "" : ua) + (BuildConfig.IS_TV ? " VideoFlexTV" : " VideoFlexPhone")
+        );
+        if (BuildConfig.IS_TV) {
+            enterImmersive();
+        } else {
+            getWindow().setStatusBarColor(Color.parseColor("#0b0d14"));
+            getWindow().setNavigationBarColor(Color.parseColor("#0b0d14"));
+            exitImmersive();
+        }
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) enterImmersive();
+        if (hasFocus && (BuildConfig.IS_TV || phoneFullscreen)) {
+            enterImmersive();
+        }
+    }
+
+    public void setPhoneFullscreen(boolean fullscreen) {
+        if (BuildConfig.IS_TV) return;
+        phoneFullscreen = fullscreen;
+        if (fullscreen) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            enterImmersive();
+        } else {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            exitImmersive();
+        }
     }
 
     private void enterImmersive() {
@@ -46,6 +73,22 @@ public class MainActivity extends BridgeActivity {
                     | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                     | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
             );
+        }
+    }
+
+    private void exitImmersive() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                controller.setSystemBarsAppearance(
+                    0,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                );
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
         }
     }
 

@@ -4,7 +4,6 @@ import { Capacitor, CapacitorHttp } from '@capacitor/core'
 import { createTrendingLoader, savedTrending, type Trending, type TrendingItem } from '../../src/shared/trending'
 import { isHttp } from '../../src/main/lines'
 import { useEffect, useRef, useState } from 'react'
-import { createRoot } from 'react-dom/client'
 import {
   ArrowDown,
   ArrowUp,
@@ -563,7 +562,7 @@ function LinesView() {
 
 const IDLE_SCREENSAVER_MS = 60_000
 
-function App() {
+export function TvApp() {
   const { tab, entry, toast, hudVisible, drawer } = useTv()
   const navRef = useRef<HTMLElement>(null)
   const [trending, setTrending] = useState<Trending>(savedTrending)
@@ -660,24 +659,55 @@ function App() {
         }
       }
 
+      if (state.entry && state.hudVisible && state.drawer !== 'none') {
+        if (e.key === 'Escape' || e.key === 'Backspace') {
+          if (onBack()) e.preventDefault()
+          return
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault()
+          moveFocus('up')
+          return
+        }
+        if (e.key === 'ArrowDown') {
+          e.preventDefault()
+          moveFocus('down')
+          return
+        }
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault()
+          moveFocus('left')
+          return
+        }
+        if (e.key === 'ArrowRight') {
+          e.preventDefault()
+          moveFocus('right')
+          return
+        }
+        if (e.key === 'ContextMenu' || e.key === 'm') {
+          e.preventDefault()
+          return
+        }
+      }
+
       if (e.key === 'Escape' || (e.key === 'Backspace' && !inInput)) {
         if (onBack()) e.preventDefault()
         return
       }
       if (e.key === 'ArrowUp') {
-        if (moveFocus('up')) e.preventDefault()
+        if (moveFocus('up') || state.entry) e.preventDefault()
       } else if (e.key === 'ArrowDown') {
-        if (moveFocus('down')) e.preventDefault()
+        if (moveFocus('down') || state.entry) e.preventDefault()
       } else if (e.key === 'ArrowLeft' && !inInput) {
-        if (moveFocus('left')) e.preventDefault()
+        if (moveFocus('left') || state.entry) e.preventDefault()
       } else if (e.key === 'ArrowRight' && !inInput) {
-        if (moveFocus('right')) e.preventDefault()
+        if (moveFocus('right') || state.entry) e.preventDefault()
       } else if (e.key === 'MediaPlayPause' && state.entry) {
         e.preventDefault()
         void togglePlayPause()
       } else if ((e.key === 'ContextMenu' || e.key === 'm') && state.entry) {
         e.preventDefault()
-        setHud(true, state.drawer === 'lines' ? 'none' : 'lines')
+        setHud(true, 'lines')
       }
     }
 
@@ -743,5 +773,3 @@ function App() {
     </>
   )
 }
-
-createRoot(document.getElementById('root')!).render(<App />)

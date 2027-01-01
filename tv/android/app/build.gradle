@@ -9,17 +9,35 @@ def packageInfo = new groovy.json.JsonSlurper().parse(file("../../package.json")
 android {
     namespace "com.videoflex.tv"
     compileSdk rootProject.ext.compileSdkVersion
+    buildFeatures {
+        buildConfig true
+    }
     defaultConfig {
         applicationId "com.videoflex.community"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 5
+        versionCode 6
         versionName packageInfo.version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    flavorDimensions = ["device"]
+    productFlavors {
+        tv {
+            dimension "device"
+            applicationIdSuffix ".androidtv"
+            manifestPlaceholders = [screenOrientation: "landscape"]
+            buildConfigField "boolean", "IS_TV", "true"
+        }
+        phone {
+            dimension "device"
+            applicationIdSuffix ".android"
+            manifestPlaceholders = [screenOrientation: "portrait"]
+            buildConfigField "boolean", "IS_TV", "false"
         }
     }
     signingConfigs {
@@ -33,10 +51,9 @@ android {
     }
     buildTypes {
         debug {
-            applicationIdSuffix ".tv"
+            applicationIdSuffix ".debug"
         }
         release {
-            applicationIdSuffix ".androidtv"
             signingConfig signingConfigs.release
             debuggable false
             minifyEnabled false

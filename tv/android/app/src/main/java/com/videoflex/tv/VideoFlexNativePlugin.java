@@ -147,6 +147,9 @@ public class VideoFlexNativePlugin extends Plugin {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private FrameLayout hiddenContainer;
     private WebView playerView;
+    private boolean playerBoundsFullscreen = true;
+    private int playerBoundsTopCss = 0;
+    private int playerBoundsHeightCss = 0;
     private final Map<WebView, Runnable> searchCancellations = new HashMap<>();
     private final Handler probeHandler = new Handler(Looper.getMainLooper());
     private PluginCall pendingProbe;
@@ -275,10 +278,7 @@ public class VideoFlexNativePlugin extends Plugin {
                 parent.addView(
                     playerView,
                     Math.max(0, insertIndex),
-                    new ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
+                    buildPlayerLayoutParams()
                 );
                 Log.i("VideoFlexNative", "playerView attached at index " + insertIndex + " inside " + parent.getClass().getSimpleName());
             } else {
@@ -333,13 +333,79 @@ public class VideoFlexNativePlugin extends Plugin {
         });
     }
 
+    private ViewGroup.MarginLayoutParams buildPlayerLayoutParams() {
+        if (playerBoundsFullscreen || playerBoundsHeightCss <= 0) {
+            ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            );
+            lp.topMargin = 0;
+            return lp;
+        }
+        float density = getContext().getResources().getDisplayMetrics().density;
+        int topPx = Math.max(0, Math.round(playerBoundsTopCss * density));
+        int heightPx = Math.max(1, Math.round(playerBoundsHeightCss * density));
+        ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            heightPx
+        );
+        lp.topMargin = topPx;
+        return lp;
+    }
+
+    private void applyPlayerBounds() {
+        if (playerView == null) return;
+        ViewGroup.LayoutParams existing = playerView.getLayoutParams();
+        ViewGroup.MarginLayoutParams target = buildPlayerLayoutParams();
+        if (existing instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) existing;
+            mlp.width = target.width;
+            mlp.height = target.height;
+            mlp.topMargin = target.topMargin;
+            playerView.setLayoutParams(mlp);
+        } else {
+            playerView.setLayoutParams(target);
+        }
+    }
+
+    @PluginMethod
+    public void setPlayerBounds(PluginCall call) {
+        boolean fullscreen = Boolean.TRUE.equals(call.getBoolean("fullscreen", true));
+        int top = call.getInt("top", 0);
+        int height = call.getInt("height", 0);
+        mainHandler.post(() -> {
+            playerBoundsFullscreen = fullscreen;
+            playerBoundsTopCss = Math.max(0, top);
+            playerBoundsHeightCss = Math.max(0, height);
+            applyPlayerBounds();
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void setFullscreen(PluginCall call) {
+        boolean fullscreen = Boolean.TRUE.equals(call.getBoolean("fullscreen", false));
+        mainHandler.post(() -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).setPhoneFullscreen(fullscreen);
+            }
+            call.resolve();
+        });
+    }
+
     @PluginMethod
     public void closePlayer(PluginCall call) {
         mainHandler.post(() -> {
+            playerBoundsFullscreen = true;
+            playerBoundsTopCss = 0;
+            playerBoundsHeightCss = 0;
             if (playerView != null) {
                 WebView old = playerView;
                 playerView = null;
                 detachAndDestroy(old);
+            }
+            if (!BuildConfig.IS_TV && getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).setPhoneFullscreen(false);
             }
             call.resolve();
         });

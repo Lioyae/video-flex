@@ -94,6 +94,7 @@ export function PlayerOverlay() {
   } = useTv()
   const sampleRef = useRef<HTMLVideoElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
+  const prevDrawerRef = useRef(drawer)
   const [timeline, setTimeline] = useState<{ current: number; duration: number; paused: boolean }>({
     current: 0,
     duration: 0,
@@ -106,8 +107,21 @@ export function PlayerOverlay() {
   const showChrome = hudVisible || peekVisible
 
   useEffect(() => {
+    const prevDrawer = prevDrawerRef.current
+    prevDrawerRef.current = drawer
     if (hudVisible) {
-      const t = window.setTimeout(() => focusFirst(), 30)
+      const t = window.setTimeout(() => {
+        if (drawer === 'none' && prevDrawer !== 'none') {
+          const trigger = actionsRef.current?.querySelector<HTMLElement>(
+            `[data-drawer-trigger="${prevDrawer}"]`
+          )
+          if (trigger) {
+            trigger.focus({ preventScroll: true })
+            return
+          }
+        }
+        focusFirst()
+      }, 30)
       return () => clearTimeout(t)
     } else if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur()
@@ -308,7 +322,7 @@ export function PlayerOverlay() {
 
       <div className={'tv-hud-bottom' + (showChrome ? '' : ' tv-hud-hidden')}>
         {drawer === 'lines' && (
-          <div className="tv-drawer">
+          <div className="tv-drawer" data-focus-scope="drawer" tabIndex={-1} style={{ outline: 'none' }}>
             {candidates.map((c) => {
               const line = config.lines.find((l) => l.id === c.id)
               const r = results[c.id]
@@ -375,7 +389,7 @@ export function PlayerOverlay() {
         )}
 
         {drawer === 'quality' && (
-          <div className="tv-drawer">
+          <div className="tv-drawer" data-focus-scope="drawer" tabIndex={-1} style={{ outline: 'none' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <strong style={{ fontSize: 16 }}>画质调节</strong>
               {videoInfo && (
@@ -422,7 +436,7 @@ export function PlayerOverlay() {
         )}
 
         {drawer === 'episodes' && (
-          <div className="tv-drawer">
+          <div className="tv-drawer" data-focus-scope="drawer" tabIndex={-1} style={{ outline: 'none' }}>
             {list.length > 1 ? (
               <div className="tv-ep-grid">
                 {list.map((ep) => {
@@ -455,7 +469,7 @@ export function PlayerOverlay() {
         )}
 
         {timeline.duration > 0 && (
-          <div className="tv-timeline">
+          <div className="tv-timeline" inert={drawer !== 'none'}>
             <span>{formatTime(timeline.current)}</span>
             <div
               role="slider"
@@ -499,7 +513,11 @@ export function PlayerOverlay() {
         )}
 
         {hudVisible && (
-          <div ref={actionsRef} className="tv-actions tv-player-actions tv-liquid-host">
+          <div
+            ref={actionsRef}
+            className="tv-actions tv-player-actions tv-liquid-host"
+            inert={drawer !== 'none'}
+          >
             <LiquidPill
               containerRef={actionsRef}
               targetSelector=".tv-pill-primary"
@@ -519,6 +537,7 @@ export function PlayerOverlay() {
             <button
               type="button"
               data-tv=""
+              data-drawer-trigger="lines"
               className="tv-pill-glass"
               onClick={() => setHud(true, drawer === 'lines' ? 'none' : 'lines')}
             >
@@ -528,6 +547,7 @@ export function PlayerOverlay() {
             <button
               type="button"
               data-tv=""
+              data-drawer-trigger="quality"
               className="tv-pill-glass"
               onClick={() => setHud(true, drawer === 'quality' ? 'none' : 'quality')}
             >
@@ -546,6 +566,7 @@ export function PlayerOverlay() {
             <button
               type="button"
               data-tv=""
+              data-drawer-trigger="episodes"
               className="tv-pill-glass"
               onClick={() => setHud(true, drawer === 'episodes' ? 'none' : 'episodes')}
             >

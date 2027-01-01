@@ -2,7 +2,7 @@
 
 # VideoFlex
 
-VideoFlex 是支持 Windows 与 Android TV 的视频聚合播放工具，提供热播浏览、搜索选集以及本地历史与收藏管理。
+VideoFlex 是支持 Windows、Android 手机与 Android TV 的视频聚合播放工具，提供热播浏览、搜索选集以及本地历史与收藏管理。
 
 **本项目不提供任何解析源。** 公开版首次安装时线路列表为空。项目不托管或分发第三方影视正片，不提供片源订阅、解析接口地址或获取渠道。如需接入外部服务，请自行查找、核实授权并配置。
 
@@ -14,6 +14,7 @@ VideoFlex 是支持 Windows 与 Android TV 的视频聚合播放工具，提供�
 | --- | --- | --- |
 | Windows x64 安装版 | `*-Setup.exe` | 运行安装程序。Windows 版没有代码签名，请核对发布来源和校验值。 |
 | Windows x64 便携版 | `*-Windows-x64.zip` | 完整解压后启动目录内的应用。 |
+| Android 手机 | `*-Android-Phone.apk` | 安装到安卓手机上，公开版包名为 `com.videoflex.community.android`。 |
 | Android TV | `*-Android-TV.apk` | 安装到电视或盒子上，公开版包名为 `com.videoflex.community.androidtv`。 |
 
 每个版本附带 `SHA256SUMS.txt`。搜索 **山海之间** 可体验本地样片，无需配置线路。热播片单和搜索结果取自第三方平台的公开页面，搜索有结果不代表已获得播放权限。
@@ -21,7 +22,7 @@ VideoFlex 是支持 Windows 与 Android TV 的视频聚合播放工具，提供�
 ## 配置线路
 
 - 桌面端：打开 **管理 → 添加线路** 或 **批量导入**（支持 TXT 和 JSON）。
-- 电视端：打开 **设置 → 解析线路** 添加地址，核对后手动启用。
+- 安卓手机 / 电视端：打开 **设置 → 解析线路** 添加地址，核对后手动启用。
 
 地址默认直接拼接视频链接，模板中的 `{url}` 表示编码后的链接，`{raw}` 表示原始链接。请仅使用你有权使用且信任的服务。
 

@@ -2,6 +2,7 @@ export type Direction = 'up' | 'down' | 'left' | 'right'
 
 function isVisible(el: HTMLElement): boolean {
   if (el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true') return false
+  if (el.closest('[inert]')) return false
   const rect = el.getBoundingClientRect()
   if (rect.width === 0 || rect.height === 0) return false
   const style = getComputedStyle(el)
@@ -27,9 +28,16 @@ export function focusElement(el: HTMLElement | null | undefined) {
 }
 
 export function focusFirst(scope?: ParentNode) {
-  const items = getFocusable(scope)
+  const root = scope ?? getScopeRoot()
+  const items = getFocusable(root)
   const preferred = items.find((el) => el.dataset.tvDefault === 'true')
-  focusElement(preferred ?? items[0])
+  if (preferred ?? items[0]) {
+    focusElement(preferred ?? items[0])
+    return
+  }
+  if (root instanceof HTMLElement && root.tabIndex >= -1) {
+    root.focus({ preventScroll: true })
+  }
 }
 
 export function moveFocus(direction: Direction): boolean {

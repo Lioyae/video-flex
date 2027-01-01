@@ -3,7 +3,7 @@
   "productName": "VideoFlex Community",
   "description": "VideoFlex 聚合视频播放器",
   "author": "VideoFlex",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "type": "module",
   "main": "out/main/index.js",
@@ -17,7 +17,8 @@
     "predev": "node -e \"require('electron')\"",
     "release:win": "npm run predev && npm run build && electron-builder --win --x64 --publish never",
     "release:tv": "npm --prefix tv run cap:sync && node scripts/package-tv.mjs",
-    "release": "npm test && npm run release:win && npm run release:tv"
+    "release:phone": "npm --prefix tv run cap:sync && node scripts/package-phone.mjs",
+    "release": "npm test && npm run release:win && npm run release:tv && npm run release:phone"
   },
   "dependencies": {
     "electron-store": "^12.0.0",
